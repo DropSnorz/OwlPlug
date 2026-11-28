@@ -30,6 +30,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 
@@ -48,6 +49,7 @@ public class LabelEditorView extends FlowPane {
   private List<Label> availableLabels = List.of();
   private Set<Label> target;
   private Runnable onChange;
+  private Label hoveredLabel;
 
   public LabelEditorView(LabelService labelService) {
     super(4, 4);
@@ -70,12 +72,17 @@ public class LabelEditorView extends FlowPane {
     inputField.setOnMouseClicked(e -> updateSuggestions());
     inputField.setOnKeyPressed(e -> {
       if (e.getCode() == KeyCode.ENTER) {
-        List<Label> matches = findMatches();
-        if (!matches.isEmpty()) {
-          assign(matches.get(0));
-        }
+        assignHoveredOrFirstMatch();
       } else if (e.getCode() == KeyCode.ESCAPE) {
         suggestionMenu.hide();
+      }
+    });
+    // While the menu shows it receives key events first, and swallows ENTER when the hovered
+    // item isn't tracked by JavaFX (always the case for a CustomMenuItem). Handle it here.
+    suggestionMenu.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+      if (e.getCode() == KeyCode.ENTER) {
+        e.consume();
+        assignHoveredOrFirstMatch();
       }
     });
     clearTarget();
@@ -142,8 +149,20 @@ public class LabelEditorView extends FlowPane {
         .toList();
   }
 
+  private void assignHoveredOrFirstMatch() {
+    if (hoveredLabel != null) {
+      assign(hoveredLabel);
+      return;
+    }
+    List<Label> matches = findMatches();
+    if (!matches.isEmpty()) {
+      assign(matches.get(0));
+    }
+  }
+
   private void updateSuggestions() {
     suggestionMenu.getItems().clear();
+    hoveredLabel = null;
     if (target == null || !inputField.isFocused()) {
       suggestionMenu.hide();
       return;
@@ -155,8 +174,9 @@ public class LabelEditorView extends FlowPane {
       row.setPadding(new Insets(3, 8, 3, 8));
       row.setPrefWidth(Math.max(inputField.getWidth(), 140));
       row.getStyleClass().add("label-suggestion-row");
+      // The hovered row stays highlighted until another one is hovered, so it is not reset on exit
+      row.setOnMouseEntered(e -> hoveredLabel = label);
       CustomMenuItem item = new CustomMenuItem(row, false);
-      // Fired by mouse click and keyboard activation alike
       item.setOnAction(e -> assign(label));
       suggestionMenu.getItems().add(item);
     }
