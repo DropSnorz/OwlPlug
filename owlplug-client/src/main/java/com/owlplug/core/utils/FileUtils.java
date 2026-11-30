@@ -20,6 +20,8 @@ package com.owlplug.core.utils;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -67,6 +69,34 @@ public class FileUtils {
 
     return fileName.replaceAll("[^-_.A-Za-z0-9 ]", "").trim().replaceAll("\\s+"," ");
 
+  }
+
+  /**
+   * Extracts a safe file name from a download url, keeping its extension so the operating
+   * system picks the right handler (.exe, .msi, .pkg, .dmg...).
+   *
+   * @param url      download url
+   * @param fallback name returned when the url has no usable file name
+   * @return file name usable in a download directory
+   */
+  public static String fileNameFromUrl(String url, String fallback) {
+    String path;
+    try {
+      path = new URI(url).getPath();
+    } catch (URISyntaxException | NullPointerException e) {
+      return fallback;
+    }
+    if (path == null) {
+      return fallback;
+    }
+    String name = path.substring(path.lastIndexOf('/') + 1);
+    // Keeps only characters safe both as a file name on any supported OS and on the Windows
+    // "cmd /c start" command line used to launch installers (no %, &, ^, ! expansion)
+    name = name.replaceAll("[^A-Za-z0-9 ._()+-]", "_").trim();
+    if (name.isEmpty() || name.startsWith(".") || !name.contains(".")) {
+      return fallback;
+    }
+    return name;
   }
 
   /**

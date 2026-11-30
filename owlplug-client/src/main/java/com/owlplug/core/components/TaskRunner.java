@@ -234,6 +234,13 @@ public class TaskRunner {
     
   }
 
+  /**
+   * Returns true if a task is running or waiting in the queue.
+   */
+  public boolean hasActiveTasks() {
+    return currentTask != null || !taskQueue.isEmpty();
+  }
+
   public List<AbstractTask> getPendingTasks() {
     return new ArrayList<>(taskQueue);
   }

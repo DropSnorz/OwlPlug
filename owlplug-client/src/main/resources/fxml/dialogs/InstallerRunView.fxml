@@ -7,7 +7,7 @@
 <?import com.owlplug.core.ui.Stepper?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<VBox styleClass="installer-run-dialog" spacing="18.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.owlplug.explore.controllers.dialogs.InstallerRunDialogController">
+<VBox styleClass="installer-run-dialog" spacing="18.0" minWidth="500.0" prefWidth="500.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.owlplug.explore.controllers.dialogs.InstallerRunDialogController">
 
     <!-- Package summary -->
     <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="installer-header">
@@ -97,7 +97,7 @@
 
     <!-- Actions -->
     <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="installer-footer">
-        <Button fx:id="secondaryButton" mnemonicParsing="false" text="Cancel" />
-        <Button fx:id="primaryButton" mnemonicParsing="false" styleClass="accent" defaultButton="true" />
+        <Button fx:id="secondaryButton" mnemonicParsing="false" minWidth="-Infinity" text="Cancel" />
+        <Button fx:id="primaryButton" mnemonicParsing="false" minWidth="-Infinity" styleClass="accent" defaultButton="true" />
     </HBox>
 </VBox>

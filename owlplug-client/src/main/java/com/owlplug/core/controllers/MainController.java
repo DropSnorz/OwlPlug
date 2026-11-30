@@ -26,19 +26,19 @@ import com.owlplug.core.components.ApplicationMonitor;
 import com.owlplug.core.components.ImageCache;
 import com.owlplug.core.components.LazyViewRegistry;
 import com.owlplug.core.components.TaskRunner;
+import com.owlplug.core.controllers.dialogs.AppUpdateDialogController;
 import com.owlplug.core.controllers.dialogs.CrashRecoveryDialogController;
 import com.owlplug.core.controllers.dialogs.WelcomeDialogController;
 import com.owlplug.core.events.PreferencesChangedEvent;
+import com.owlplug.core.model.AppRelease;
 import com.owlplug.core.services.AppUpdateService;
+import com.owlplug.core.utils.Async;
 import com.owlplug.core.utils.FX;
 import com.owlplug.core.utils.PlatformUtils;
 import com.owlplug.explore.components.ExploreTaskFactory;
 import com.owlplug.explore.controllers.ExploreController;
 import com.owlplug.plugin.services.PluginService;
 import jakarta.annotation.PreDestroy;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
@@ -79,6 +79,8 @@ public class MainController extends BaseController {
   @Autowired
   private AppUpdateService appUpdateService;
   @Autowired
+  private AppUpdateDialogController appUpdateDialogController;
+  @Autowired
   private PluginService pluginService;
   @Autowired
   private ImageCache imageCache;
@@ -105,6 +107,9 @@ public class MainController extends BaseController {
   private Label updateLabel;
   @FXML
   private Button downloadUpdateButton;
+
+  /** Latest release when newer than the running version, set by the startup update check. */
+  private AppRelease availableUpdate;
 
   public static int HOME_TAB_INDEX = 0;
   public static int PLUGINS_TAB_INDEX = 1;
@@ -135,23 +140,26 @@ public class MainController extends BaseController {
 
 
     downloadUpdateButton.setOnAction(e -> {
-      PlatformUtils.openDefaultBrowser(this.getApplicationDefaults().getDownloadUrl());
+      // Without a verifiable installer for this platform (Linux, missing digest), the update
+      // can only be downloaded manually from the releases page
+      if (availableUpdate != null && availableUpdate.installer() != null) {
+        appUpdateDialogController.show(availableUpdate);
+      } else {
+        PlatformUtils.openDefaultBrowser(this.getApplicationDefaults().getDownloadUrl());
+      }
     });
 
     // Hidden update pane must not take header space, otherwise it blocks window dragging
     updatePane.managedProperty().bind(updatePane.visibleProperty());
     updatePane.setVisible(false);
-    Executor executor = Executors.newVirtualThreadPerTaskExecutor();
-    CompletableFuture
-            .supplyAsync(() -> appUpdateService.getAvailableUpdateVersion(), executor)
-            .thenAccept(availableVersion -> {
-              FX.run(() -> {
-                if (availableVersion != null) {
-                  updateLabel.setText("New version available (v" + availableVersion + ")");
-                  updatePane.setVisible(true);
-                }
-              });
-            });
+    Async.supply(() -> appUpdateService.getAvailableUpdate())
+        .thenAccept(release -> FX.run(() -> {
+          if (release != null) {
+            availableUpdate = release;
+            updateLabel.setText("New version available (v" + release.version() + ")");
+            updatePane.setVisible(true);
+          }
+        }));
 
     tabPaneContent.getSelectionModel()
             .selectedItemProperty()

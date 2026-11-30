@@ -43,6 +43,7 @@ public class LazyViewRegistry {
   public static final String DONATE_VIEW = "DONATE_VIEW";
   public static final String ARCHIVE_INSTALL_VIEW = "ARCHIVE_INSTALL_VIEW";
   public static final String INSTALLER_RUN_VIEW = "INSTALLER_RUN_VIEW";
+  public static final String APP_UPDATE_VIEW = "APP_UPDATE_VIEW";
 
 
   @Autowired
@@ -68,6 +69,7 @@ public class LazyViewRegistry {
     preloadFxml(DONATE_VIEW, "/fxml/dialogs/DonateView.fxml");
     preloadFxml(ARCHIVE_INSTALL_VIEW, "/fxml/dialogs/ArchiveInstallView.fxml");
     preloadFxml(INSTALLER_RUN_VIEW, "/fxml/dialogs/InstallerRunView.fxml");
+    preloadFxml(APP_UPDATE_VIEW, "/fxml/dialogs/AppUpdateView.fxml");
 
   }
 
