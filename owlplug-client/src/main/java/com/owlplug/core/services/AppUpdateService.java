@@ -101,7 +101,7 @@ public class AppUpdateService extends BaseService {
       }
       String sha256 = parseSha256Digest(asset.get("digest"));
       if (sha256 == null || !(asset.get("browser_download_url") instanceof String url)) {
-        return null;
+        continue;
       }
       long size = asset.get("size") instanceof Number number ? number.longValue() : 0;
       return new ReleaseAsset(name, url, size, sha256);

@@ -21,9 +21,9 @@ package com.owlplug.core.tasks;
 import com.owlplug.core.utils.CryptoUtils;
 import com.owlplug.core.utils.nio.CallbackByteChannel;
 import java.io.IOException;
-import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -56,17 +56,8 @@ public abstract class AbstractDownloadTask extends AbstractTask {
    */
   protected Path download(String url, Path outputFile) throws TaskException {
 
-    URL website;
-    try {
-      website = new URL(url);
-    } catch (MalformedURLException e) {
-      this.updateMessage(getMessagePrefix() + " - Canceled: Can't download files");
-      throw new TaskException(e);
-    }
-
     try (
-        CallbackByteChannel rbc = new CallbackByteChannel(Channels.newChannel(website.openStream()),
-            contentLength(website));
+        CallbackByteChannel rbc = openInputChannel(url);
         FileChannel fos = openOutputChannel(outputFile)) {
 
       rbc.setCallback(p -> computeTotalProgress(p));
@@ -83,25 +74,27 @@ public abstract class AbstractDownloadTask extends AbstractTask {
   }
 
   /**
+   * Opens a progress-reporting channel on the remote file. A single connection provides both the
+   * content length and the stream, and closing the channel releases it.
+   */
+  private CallbackByteChannel openInputChannel(String url) throws IOException {
+    URLConnection connection = new URL(url).openConnection();
+    return new CallbackByteChannel(Channels.newChannel(connection.getInputStream()),
+        connection.getContentLength());
+  }
+
+  /**
    * Opens a writable channel to the given output file, creating its parent directory first
    * if needed.
    */
-  private FileChannel openOutputChannel(Path outputFile) throws IOException {
+  private FileChannel openOutputChannel(Path outputFile) throws IOException, TaskException {
+    // Opening the remote stream is not interruptible: don't create files once the task is cancelled
+    if (isCancelled()) {
+      throw new TaskException("Download cancelled");
+    }
     Files.createDirectories(outputFile.getParent());
     return FileChannel.open(outputFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
         StandardOpenOption.TRUNCATE_EXISTING);
-  }
-
-  private int contentLength(URL url) {
-    HttpURLConnection connection;
-    int contentLength = -1;
-    try {
-      connection = (HttpURLConnection) url.openConnection();
-      contentLength = connection.getContentLength();
-    } catch (Exception e) {
-      return 1;
-    }
-    return contentLength;
   }
 
   /**
