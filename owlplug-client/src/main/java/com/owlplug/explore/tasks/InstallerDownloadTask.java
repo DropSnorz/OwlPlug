@@ -25,8 +25,6 @@ import com.owlplug.core.utils.FileUtils;
 import com.owlplug.explore.model.PackageBundle;
 import com.owlplug.explore.services.ExploreService;
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
@@ -137,30 +135,12 @@ public class InstallerDownloadTask extends AbstractBundleDownloadTask {
   }
 
   /**
-   * Extracts a safe file name from a download url, keeping its extension so the operating
-   * system picks the right handler (.exe, .msi, .pkg, .dmg...).
+   * Extracts a safe installer file name from a download url.
    *
-   * @param url download url
-   * @return file name usable in the download directory
+   * @see FileUtils#fileNameFromUrl(String, String)
    */
   static String fileNameFromUrl(String url) {
-    String path;
-    try {
-      path = new URI(url).getPath();
-    } catch (URISyntaxException | NullPointerException e) {
-      return FALLBACK_FILE_NAME;
-    }
-    if (path == null) {
-      return FALLBACK_FILE_NAME;
-    }
-    String name = path.substring(path.lastIndexOf('/') + 1);
-    // Keeps only characters safe both as a file name on any supported OS and on the Windows
-    // "cmd /c start" command line used to launch installers (no %, &, ^, ! expansion)
-    name = name.replaceAll("[^A-Za-z0-9 ._()+-]", "_").trim();
-    if (name.isEmpty() || name.startsWith(".") || !name.contains(".")) {
-      return FALLBACK_FILE_NAME;
-    }
-    return name;
+    return FileUtils.fileNameFromUrl(url, FALLBACK_FILE_NAME);
   }
 
   public Path getInstallerFile() {

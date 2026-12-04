@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<?import com.owlplug.core.ui.Stepper?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<!-- Reuses the installer dialog styles, see InstallerRunView.fxml -->
+<VBox styleClass="installer-run-dialog" spacing="18.0" minWidth="500.0" prefWidth="500.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.owlplug.core.controllers.dialogs.AppUpdateDialogController">
+
+    <!-- Release summary -->
+    <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="installer-header">
+        <ImageView fitWidth="56.0" fitHeight="56.0" preserveRatio="true" smooth="true">
+            <Image url="@../../media/owlplug-logo.png"/>
+        </ImageView>
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS" minWidth="0.0">
+            <Label fx:id="versionLabel" styleClass="installer-package-name" />
+            <Label fx:id="currentVersionLabel" styleClass="label-disabled" />
+            <Hyperlink fx:id="releaseNotesLink" text="Release notes">
+                <graphic><FontIcon iconLiteral="mdi2o-open-in-new" iconSize="14" /></graphic>
+            </Hyperlink>
+        </VBox>
+    </HBox>
+
+    <!-- Step indicator, filled by the controller -->
+    <Stepper fx:id="stepper" />
+
+    <!-- One card per dialog state, only one visible at a time -->
+    <StackPane VBox.vgrow="ALWAYS" alignment="TOP_LEFT" minHeight="170.0">
+
+        <VBox fx:id="choiceCard" styleClass="installer-card" spacing="10.0">
+            <Label text="How do you want to update?" styleClass="installer-card-title" />
+            <Label wrapText="true" minHeight="-Infinity" text="OwlPlug can download the installer for you, verify it and launch it. OwlPlug then closes so the installer can replace it." />
+            <Label fx:id="assetLabel" styleClass="label-disabled" wrapText="true" minHeight="-Infinity" />
+            <Label wrapText="true" minHeight="-Infinity" styleClass="installer-hint" text="You can also download the new version yourself from the OwlPlug releases page." />
+        </VBox>
+
+        <VBox fx:id="downloadCard" styleClass="installer-card" spacing="10.0" visible="false">
+            <Label text="Downloading update" styleClass="installer-card-title" />
+            <Label fx:id="downloadFileLabel" styleClass="label-disabled" wrapText="true" minHeight="-Infinity" />
+            <ProgressBar fx:id="downloadProgressBar" maxWidth="Infinity" styleClass="installer-progress" />
+            <Label fx:id="downloadStatusLabel" styleClass="installer-hint" wrapText="true" minHeight="-Infinity" />
+        </VBox>
+
+        <VBox fx:id="readyCard" styleClass="installer-card" spacing="12.0" visible="false">
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <FontIcon iconLiteral="mdi2s-shield-check-outline" iconSize="26" styleClass="installer-icon-success" />
+                <VBox spacing="2.0">
+                    <Label text="Installer verified" styleClass="installer-card-title" />
+                    <Label text="Its SHA-256 checksum matches the one published on GitHub." styleClass="label-disabled" wrapText="true" minHeight="-Infinity" />
+                </VBox>
+            </HBox>
+            <HBox spacing="6.0" alignment="CENTER_LEFT" styleClass="installer-hash">
+                <Label text="SHA-256" styleClass="installer-hash-title" minWidth="-Infinity" />
+                <Label fx:id="hashLabel" styleClass="installer-hash-value" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="0.0" wrapText="false" />
+            </HBox>
+            <HBox spacing="10.0" alignment="TOP_LEFT" styleClass="installer-callout-warning">
+                <FontIcon iconLiteral="mdi2a-alert-outline" iconSize="18" styleClass="installer-icon-warning" />
+                <Label fx:id="quitWarningLabel" wrapText="true" minHeight="-Infinity" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+            </HBox>
+            <Hyperlink fx:id="showInFolderLink" text="Show in folder">
+                <graphic><FontIcon iconLiteral="mdi2f-folder-open-outline" iconSize="14" /></graphic>
+            </Hyperlink>
+        </VBox>
+
+        <VBox fx:id="errorCard" styleClass="installer-card" spacing="12.0" visible="false">
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <FontIcon iconLiteral="mdi2a-alert-circle-outline" iconSize="26" styleClass="installer-icon-danger" />
+                <Label fx:id="errorTitleLabel" styleClass="installer-card-title" wrapText="true" minHeight="-Infinity" />
+            </HBox>
+            <Label fx:id="errorMessageLabel" wrapText="true" minHeight="-Infinity" />
+            <Label fx:id="errorDetailLabel" wrapText="true" minHeight="-Infinity" styleClass="installer-error-detail" />
+        </VBox>
+    </StackPane>
+
+    <!-- Actions -->
+    <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="installer-footer">
+        <Button fx:id="cancelButton" mnemonicParsing="false" minWidth="-Infinity" styleClass="flat" text="Cancel" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="secondaryButton" mnemonicParsing="false" minWidth="-Infinity" />
+        <Button fx:id="primaryButton" mnemonicParsing="false" minWidth="-Infinity" styleClass="accent" defaultButton="true" />
+    </HBox>
+</VBox>

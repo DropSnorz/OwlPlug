@@ -18,33 +18,23 @@
 
 package com.owlplug.explore.tasks;
 
-import com.owlplug.core.tasks.AbstractTask;
+import com.owlplug.core.tasks.AbstractDownloadTask;
 import com.owlplug.core.tasks.TaskException;
-import com.owlplug.core.utils.CryptoUtils;
-import com.owlplug.core.utils.nio.CallbackByteChannel;
 import com.owlplug.explore.model.PackageBundle;
 import com.owlplug.explore.model.RemotePackage;
 import com.owlplug.explore.model.RemoteSource;
 import com.owlplug.explore.model.SourceType;
 import com.owlplug.explore.model.mappers.oas.OASFile;
 import com.owlplug.explore.services.ExploreService;
-import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.nio.channels.Channels;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Base task for downloading a {@link PackageBundle} file: resolves lazily provided download
- * details, streams the file to disk with progress reporting and verifies its SHA-256 digest.
+ * details, then streams and verifies the file through {@link AbstractDownloadTask}.
  */
-public abstract class AbstractBundleDownloadTask extends AbstractTask {
+public abstract class AbstractBundleDownloadTask extends AbstractDownloadTask {
 
   private final Logger log = LoggerFactory.getLogger(this.getClass());
 
@@ -55,11 +45,6 @@ public abstract class AbstractBundleDownloadTask extends AbstractTask {
     this.bundle = bundle;
     this.exploreService = exploreService;
   }
-
-  /**
-   * Prefix of task status messages, for example "Installing plugin X".
-   */
-  protected abstract String getMessagePrefix();
 
   /**
    * Resolves a bundle's download details from the OAS registry detail endpoint when they were
@@ -102,74 +87,6 @@ public abstract class AbstractBundleDownloadTask extends AbstractTask {
    * @throws TaskException if the file can't be downloaded or written
    */
   protected Path download(Path outputFile) throws TaskException {
-
-    URL website;
-    try {
-      website = new URL(bundle.getDownloadUrl());
-    } catch (MalformedURLException e) {
-      this.updateMessage(getMessagePrefix() + " - Canceled: Can't download plugin files");
-      throw new TaskException(e);
-    }
-
-    try (
-        CallbackByteChannel rbc = new CallbackByteChannel(Channels.newChannel(website.openStream()),
-            contentLength(website));
-        FileChannel fos = openOutputChannel(outputFile)) {
-
-      rbc.setCallback(p -> computeTotalProgress(p));
-      fos.transferFrom(rbc, 0, Long.MAX_VALUE);
-      return outputFile;
-
-    } catch (MalformedURLException e) {
-      this.updateMessage(getMessagePrefix() + " - Canceled: Can't download plugin files");
-      throw new TaskException(e);
-    } catch (IOException e) {
-      this.updateMessage(getMessagePrefix() + " - Canceled: Can't write file on disk");
-      throw new TaskException(e);
-    }
-  }
-
-  /**
-   * Opens a writable channel to the given output file, creating its parent directory first
-   * if needed.
-   */
-  private FileChannel openOutputChannel(Path outputFile) throws IOException {
-    Files.createDirectories(outputFile.getParent());
-    return FileChannel.open(outputFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
-        StandardOpenOption.TRUNCATE_EXISTING);
-  }
-
-  private int contentLength(URL url) {
-    HttpURLConnection connection;
-    int contentLength = -1;
-    try {
-      connection = (HttpURLConnection) url.openConnection();
-      contentLength = connection.getContentLength();
-    } catch (Exception e) {
-      return 1;
-    }
-    return contentLength;
-  }
-
-  /**
-   * Returns true if the file SHA-256 digest matches the expected one (case-insensitive).
-   */
-  protected boolean verifyHash(Path file, String expectedHash) {
-
-    String fileHash;
-    try {
-      fileHash = CryptoUtils.getFileSha256Digest(file);
-    } catch (IOException e) {
-      log.error("File hash can't be computed", e);
-      return false;
-    }
-
-    if (expectedHash.equalsIgnoreCase(fileHash)) {
-      log.debug("Valid SHA256 given: {}, expected: {}", fileHash, expectedHash);
-      return true;
-    } else {
-      log.warn("Invalid SHA256 given: {}, expected: {}", fileHash, expectedHash);
-      return false;
-    }
+    return download(bundle.getDownloadUrl(), outputFile);
   }
 }

@@ -49,6 +49,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
@@ -509,6 +510,9 @@ public class InstallerRunDialogController extends AbstractDialogController {
     title.getStyleClass().add("heading-3");
     layout.setHeading(title);
     layout.setBody(lazyViewRegistry.get(LazyViewRegistry.INSTALLER_RUN_VIEW));
+    // Wrapped labels report a small min width, which otherwise lets the dialog container shrink
+    // the layout and crop the footer buttons.
+    layout.setMinWidth(Region.USE_PREF_SIZE);
     return layout;
   }
 }
