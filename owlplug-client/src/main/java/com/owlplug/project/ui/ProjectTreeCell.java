@@ -20,10 +20,12 @@ package com.owlplug.project.ui;
 
 import com.owlplug.core.components.ApplicationDefaults;
 import com.owlplug.core.services.LabelService;
+import com.owlplug.core.ui.DirectoryNameView;
 import com.owlplug.core.ui.LabelBadgeView;
 import com.owlplug.project.model.DawPlugin;
 import com.owlplug.project.model.DawProject;
 import com.owlplug.project.model.LookupResult;
+import com.owlplug.project.model.ProjectDirectory;
 import java.util.List;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -84,6 +86,16 @@ public class ProjectTreeCell extends TreeCell<Object> {
           hbox.getChildren().add(labelsBox);
         }
 
+        setGraphic(hbox);
+      } else if (item instanceof ProjectDirectory directory) {
+        setText(null);
+        HBox hbox = new HBox(5);
+        hbox.setAlignment(Pos.CENTER_LEFT);
+        hbox.getChildren().add(new FontIcon(directory.isRootDirectory() ? "mdi2f-folder-search" : "mdi2f-folder"));
+        hbox.getChildren().add(new DirectoryNameView(directory));
+        Label countLabel = new Label("(" + directory.getProjects().size() + ")");
+        countLabel.getStyleClass().add("label-disabled");
+        hbox.getChildren().add(countLabel);
         setGraphic(hbox);
       } else {
         setText(item.toString());

@@ -21,12 +21,12 @@ package com.owlplug.project.services;
 import com.owlplug.core.components.ApplicationDefaults;
 import com.owlplug.core.components.ApplicationDefaults.Prefs;
 import com.owlplug.core.services.BaseService;
+import com.owlplug.core.utils.FileUtils;
 import com.owlplug.project.components.ProjectTaskFactory;
 import com.owlplug.project.model.DawProject;
 import com.owlplug.project.model.ProjectFootprint;
 import com.owlplug.project.repositories.DawProjectRepository;
 import com.owlplug.project.repositories.ProjectFootprintRepository;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,8 +54,13 @@ public class ProjectService extends BaseService {
     return projectFootprintRepository.save(projectFootprint);
   }
 
+  /**
+   * Returns project directories with "/" separators, matching stored project paths.
+   */
   public Set<String> getProjectDirectories() {
-    return new HashSet<>(this.getPreferences().getList(Prefs.Projects.DIRECTORY));
+    return this.getPreferences().getList(Prefs.Projects.DIRECTORY).stream()
+        .map(FileUtils::convertPath)
+        .collect(Collectors.toSet());
   }
 
 }

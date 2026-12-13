@@ -2,7 +2,6 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Tab?>
-<?import javafx.scene.control.TreeView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Button?>
@@ -18,17 +17,25 @@
         <BorderPane BorderPane.alignment="CENTER">
             <center>
                 <HBox fx:id="filterContainer">
-                    <TreeView fx:id="projectTreeView" prefHeight="215.0" prefWidth="521.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-
-                    </TreeView>
+                    <VBox fx:id="projectsContainer" HBox.hgrow="ALWAYS"/>
                 </HBox>
             </center>
             <left>
-                <TabPane fx:id="projectTreeViewTabPane" side="LEFT"
+                <TabPane fx:id="displaySwitchTabPane" side="LEFT"
                          styleClass="floating" BorderPane.alignment="CENTER" tabMaxWidth="35">
-                    <Tab fx:id="treeTabAll" closable="false" >
+                    <Tab fx:id="displayListTab" closable="false">
                         <graphic>
                             <FontIcon iconLiteral="mdi2f-format-list-bulleted" />
+                        </graphic>
+                    </Tab>
+                    <Tab fx:id="displayDirectoriesTab" closable="false">
+                        <graphic>
+                            <FontIcon iconLiteral="mdi2f-file-tree" />
+                        </graphic>
+                    </Tab>
+                    <Tab fx:id="displayTableTab" closable="false">
+                        <graphic>
+                            <FontIcon iconLiteral="mdi2v-view-module-outline" />
                         </graphic>
                     </Tab>
                 </TabPane>

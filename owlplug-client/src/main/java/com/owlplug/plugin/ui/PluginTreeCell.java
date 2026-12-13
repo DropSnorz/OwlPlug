@@ -19,22 +19,23 @@
 package com.owlplug.plugin.ui;
 
 import com.owlplug.core.components.ApplicationDefaults;
+import com.owlplug.core.model.IDirectory;
 import com.owlplug.core.services.LabelService;
+import com.owlplug.core.ui.DirectoryNameView;
 import com.owlplug.core.ui.LabelBadgeView;
-import com.owlplug.plugin.model.IDirectory;
 import com.owlplug.plugin.model.Plugin;
 import com.owlplug.plugin.model.PluginComponent;
 import com.owlplug.plugin.model.PluginDirectory;
 import com.owlplug.plugin.model.PluginState;
 import com.owlplug.plugin.model.Symlink;
 import com.owlplug.plugin.services.PluginService;
+import java.util.List;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TreeCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.shape.Circle;
-import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -120,42 +121,34 @@ public class PluginTreeCell extends TreeCell<Object> {
 
 
   private void renderDirectory(IDirectory dir) {
-    TextFlow textFlow = new TextFlow();
-    Text directoryName;
-
-    if (dir.getDisplayName() != null && !dir.getName().equals(dir.getDisplayName())) {
-      String preText = dir.getDisplayName().replaceAll("/" + dir.getName() + "$", "");
-      Text pre = new Text(preText);
-      pre.getStyleClass().add("text-disabled");
-      textFlow.getChildren().add(pre);
-      directoryName = new Text("/" + dir.getName());
-
-    } else {
-      directoryName = new Text(dir.getName());
-    }
-
-    if (dir.isStale()) {
-      directoryName.getStyleClass().add("text-danger");
-      directoryName.setText(dir.getName() + " (Stale)");
-    }
-
-    textFlow.getChildren().add(directoryName);
+    TextFlow textFlow = new DirectoryNameView(dir);
 
     Node icon;
-    if (dir instanceof Symlink) {
+    List<Plugin> plugins = null;
+    if (dir instanceof Symlink symlink) {
       icon = new FontIcon("mdi2f-folder-arrow-right");
+      plugins = symlink.getPluginList();
     } else if (dir instanceof PluginDirectory pluginDirectory) {
       if (pluginDirectory.isRootDirectory()) {
         icon = new FontIcon("mdi2f-folder-search");
       } else {
         icon = new FontIcon("mdi2f-folder");
       }
+      plugins = pluginDirectory.getPluginList();
     } else {
       icon = new FontIcon("mdi2f-folder");
     }
     HBox hbox = new HBox(5);
+    hbox.setAlignment(Pos.CENTER_LEFT);
     hbox.getChildren().add(icon);
     hbox.getChildren().add(textFlow);
+
+    // Number of plugins located anywhere under this directory
+    if (plugins != null) {
+      Label countLabel = new Label("(" + plugins.size() + ")");
+      countLabel.getStyleClass().add("label-disabled");
+      hbox.getChildren().add(countLabel);
+    }
 
     setGraphic(hbox);
     setText(null);

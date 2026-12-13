@@ -16,7 +16,7 @@
  * along with OwlPlug.  If not, see <https://www.gnu.org/licenses/>.
  */
  
-package com.owlplug.plugin.model;
+package com.owlplug.core.model;
 
 public interface IDirectory {
 

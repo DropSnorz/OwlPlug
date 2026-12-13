@@ -18,6 +18,7 @@
  
 package com.owlplug.plugin.model;
 
+import com.owlplug.core.model.IDirectory;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
