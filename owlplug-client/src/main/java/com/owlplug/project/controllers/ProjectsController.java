@@ -19,31 +19,26 @@
 package com.owlplug.project.controllers;
 
 import com.owlplug.controls.NotificationBadge;
+import com.owlplug.core.components.ApplicationDefaults.Prefs;
 import com.owlplug.core.controllers.BaseController;
 import com.owlplug.core.controllers.MainController;
 import com.owlplug.core.controllers.SettingsController;
 import com.owlplug.core.events.LabelsChangedEvent;
 import com.owlplug.core.events.PreferencesChangedEvent;
-import com.owlplug.core.services.LabelService;
-import com.owlplug.core.ui.FilterableTreeItem;
 import com.owlplug.core.utils.FX;
 import com.owlplug.project.components.ProjectFilterState;
 import com.owlplug.project.events.ProjectRefreshEvent;
 import com.owlplug.project.events.ProjectSyncEvent;
 import com.owlplug.project.model.DawProject;
 import com.owlplug.project.services.ProjectService;
-import com.owlplug.project.ui.ProjectTreeCell;
-import java.util.function.Predicate;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TreeCell;
-import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
 import javafx.scene.layout.HBox;
-import javafx.util.Callback;
+import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Controller;
@@ -64,7 +59,9 @@ public class ProjectsController extends BaseController {
   @Autowired
   private ProjectFilterState filterState;
   @Autowired
-  private LabelService labelService;
+  private ProjectTreeViewController treeViewController;
+  @Autowired
+  private ProjectTableController tableController;
 
   @FXML
   private Button syncProjectButton;
@@ -77,29 +74,23 @@ public class ProjectsController extends BaseController {
   @FXML
   private TextField searchTextField;
   @FXML
-  private TabPane projectTreeViewTabPane;
+  private TabPane displaySwitchTabPane;
   @FXML
-  private TreeView projectTreeView;
+  private Tab displayListTab;
+  @FXML
+  private Tab displayDirectoriesTab;
+  @FXML
+  private Tab displayTableTab;
+  @FXML
+  private VBox projectsContainer;
   @FXML
   private HBox filterContainer;
-
-  private FilterableTreeItem<Object> projectTreeNode;
 
   @FXML
   public void initialize() {
     syncProjectButton.setOnAction(e -> {
       this.getTelemetryService().event("/Projects/Scan");
       projectService.syncProjects();
-    });
-
-    projectTreeView.setCellFactory((Callback<TreeView<Object>, TreeCell<Object>>)
-                                       p -> new ProjectTreeCell(getApplicationDefaults(), labelService));
-
-    projectTreeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-      if (newValue instanceof TreeItem treeItem
-           && treeItem.getValue() instanceof DawProject project) {
-        projectInfoController.projectProperty().set(project);
-      }
     });
 
     projectDirectoryButton.setOnAction(e -> {
@@ -112,79 +103,117 @@ public class ProjectsController extends BaseController {
     filterBadge.textProperty().bind(Bindings.convert(filterState.activeFilterCountProperty()));
     filterBadge.badgeVisibleProperty().bind(filterState.activeFilterCountProperty().greaterThan(0));
 
-    projectTreeNode = new FilterableTreeItem<>("(all)");
-    projectTreeView.setRoot(projectTreeNode);
+    // Add project TreeView and Table to the scene graph
+    projectsContainer.getChildren().add(treeViewController.getTreeView());
+    projectsContainer.getChildren().add(tableController.getTableView());
 
-    // Binds search text and type filter to the project tree predicate
-    projectTreeNode.predicateProperty().bind(Bindings.createObjectBinding(
-        () -> buildTreePredicate(searchTextField.getText(), filterState.predicateProperty().get()),
-        searchTextField.textProperty(), filterState.predicateProperty()));
+    treeViewController.bindFilterState(filterState);
+    tableController.bindFilterState(filterState);
+    treeViewController.searchProperty().bind(searchTextField.textProperty());
+    tableController.searchProperty().bind(searchTextField.textProperty());
+
+    // Dispatches the selected project to the info pane. Selecting a directory keeps the last project.
+    treeViewController.getTreeView().getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+      DawProject project = treeViewController.getSelectedProject();
+      if (project != null) {
+        projectInfoController.projectProperty().set(project);
+      }
+    });
+    tableController.getTableView().getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+      if (newVal != null) {
+        projectInfoController.projectProperty().set(newVal);
+      }
+    });
+
+    displaySwitchTabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
+      applyDisplay(newTab);
+      String display = newTab.equals(displayTableTab) ? "TABLE"
+          : newTab.equals(displayDirectoriesTab) ? "DIRECTORIES" : "LIST";
+      this.getPreferences().put(Prefs.Projects.PREFERRED_DISPLAY, display);
+      // Keep the displayed project selected in the new view
+      DawProject displayed = projectInfoController.projectProperty().get();
+      if (displayed != null) {
+        selectByPath(displayed.getPath());
+      }
+    });
 
     reloadProjects();
 
+    String preferredDisplay = this.getPreferences().get(Prefs.Projects.PREFERRED_DISPLAY, "");
+    if (preferredDisplay.equals("TABLE")) {
+      displaySwitchTabPane.getSelectionModel().select(displayTableTab);
+    } else if (preferredDisplay.equals("DIRECTORIES")) {
+      displaySwitchTabPane.getSelectionModel().select(displayDirectoriesTab);
+    } else {
+      displaySwitchTabPane.getSelectionModel().select(displayListTab);
+    }
+    // The tab pane may already have the preferred tab selected, without triggering the listener
+    applyDisplay(displaySwitchTabPane.getSelectionModel().getSelectedItem());
+
   }
 
-  private Predicate<Object> buildTreePredicate(String searchVal, Predicate<DawProject> filterPredicate) {
-    boolean hasSearch = searchVal != null && !searchVal.isEmpty();
-    if (!hasSearch && filterPredicate == null) {
-      return null;
-    }
-    return (item) -> {
-      if (item instanceof DawProject project) {
-        boolean searchMatch = !hasSearch
-            || project.getName().toLowerCase().contains(searchVal.toLowerCase());
-        return searchMatch && (filterPredicate == null || filterPredicate.test(project));
-      } else {
-        return !hasSearch || item.toString().toLowerCase().contains(searchVal.toLowerCase());
-      }
-    };
+  private void applyDisplay(Tab tab) {
+    boolean table = displayTableTab.equals(tab);
+    treeViewController.setDisplayMode(displayDirectoriesTab.equals(tab)
+        ? ProjectTreeViewController.Display.DirectoryTree : ProjectTreeViewController.Display.FlatTree);
+    treeViewController.setNodeManaged(!table);
+    tableController.setNodeManaged(table);
+  }
+
+  private boolean isTableDisplayed() {
+    return displayTableTab.equals(displaySwitchTabPane.getSelectionModel().getSelectedItem());
+  }
+
+  private boolean selectByPath(String path) {
+    return isTableDisplayed() ? tableController.selectByPath(path) : treeViewController.selectByPath(path);
   }
 
   /**
-   * RELOAD: re-queries projects from the database and rebuilds the tree with new instances.
+   * RELOAD: re-queries projects from the database and rebuilds the tree and table with new instances.
    * The selection is restored by path. Use {@link #refresh()} when only in-memory data changed.
    */
   public void reloadProjects() {
     // Reloading replaces every project instance: remember the selection (by path, ids change on sync)
     // and select the matching new instance, so the info pane never keeps an instance missing from the list.
-    String selectedPath = null;
-    if (projectTreeView.getSelectionModel().getSelectedItem() instanceof TreeItem<?> selectedItem
-        && selectedItem.getValue() instanceof DawProject selectedProject) {
-      selectedPath = selectedProject.getPath();
-    }
+    DawProject selected = isTableDisplayed()
+        ? tableController.getSelectedProject() : treeViewController.getSelectedProject();
+    String selectedPath = selected != null ? selected.getPath() : null;
+    // A directory (or nothing) may be selected while the info pane still shows the last project
+    DawProject displayed = projectInfoController.projectProperty().get();
+    String displayedPath = selected == null && displayed != null ? displayed.getPath() : null;
 
     Iterable<DawProject> projects = projectService.getAllProjects();
-    projectTreeNode.getInternalChildren().clear();
-
-    TreeItem<Object> toSelect = null;
-    for (DawProject p : projects) {
-      FilterableTreeItem<Object> item = new FilterableTreeItem<>(p);
-      projectTreeNode.getInternalChildren().add(item);
-      if (p.getPath().equals(selectedPath)) {
-        toSelect = item;
-      }
-    }
-
-    projectTreeNode.setExpanded(true);
+    treeViewController.setProjects(projects);
+    tableController.setProjects(projects);
     filterController.refresh(projects);
+    refresh();
 
-    // A row index below zero means the project is hidden by the current search or filter
-    if (toSelect != null && projectTreeView.getRow(toSelect) >= 0) {
-      projectTreeView.getSelectionModel().select(toSelect);
-      projectTreeView.scrollTo(projectTreeView.getRow(toSelect));
-    } else if (selectedPath != null) {
+    if (selectedPath != null && !selectByPath(selectedPath)) {
       // The project is gone or hidden: do not leave the info pane bound to a discarded instance
       projectInfoController.projectProperty().set(null);
+    } else if (displayedPath != null) {
+      // Rebind the pane to the reloaded instance without changing the view selection
+      projectInfoController.projectProperty().set(findByPath(projects, displayedPath));
     }
 
   }
 
+  private static DawProject findByPath(Iterable<DawProject> projects, String path) {
+    for (DawProject project : projects) {
+      if (path.equals(project.getPath())) {
+        return project;
+      }
+    }
+    return null;
+  }
+
   /**
-   * REFRESH: repaints the tree cells from the projects already in memory. No database access,
+   * REFRESH: repaints the tree and table cells from the projects already in memory. No database access,
    * items and selection are untouched. Use {@link #reloadProjects()} when stored data must be re-read.
    */
   public void refresh() {
-    projectTreeView.refresh();
+    treeViewController.refresh();
+    tableController.refresh();
   }
 
   @FXML
