@@ -97,7 +97,9 @@ public class ReaperProjectGrammarTest {
     assertEquals(2, pluginListener.getReaperPlugins().size());
     assertEquals("VST: ReaComp (Cockos)", pluginListener.getReaperPlugins().get(0).getName());
     assertEquals("reacomp.dll", pluginListener.getReaperPlugins().get(0).getFilename());
+    assertEquals("1919247213", pluginListener.getReaperPlugins().get(0).getRawId());
     assertEquals("VSTi: ReaSynth (Cockos)", pluginListener.getReaperPlugins().get(1).getName());
     assertEquals("reasynth.dll", pluginListener.getReaperPlugins().get(1).getFilename());
+    assertEquals("1919251321", pluginListener.getReaperPlugins().get(1).getRawId());
   }
 }
