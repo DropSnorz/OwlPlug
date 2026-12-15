@@ -8,10 +8,12 @@ value: prop;
 prop: STRING | ANY+;
 leaf: RAW_STRING | (BOL (SPACE | ANY | STRING )*);
 STRING: '"' ~'"'* '"';
-RAW_STRING: BOL SPACE* '|' (ANY | SPACE)*;
+RAW_STRING: BOL SPACE* '|' ~'\n'*;
 OPEN_NODE: BOL SPACE* '<';
 CLOSE_NODE: BOL SPACE* '>';
 SPACE: ' ';
 BOL: '\n' ;
 WS: [\r\t]+ -> skip;
-ANY: ~[ \n];
+// Match whole runs of characters: plugin state chunks (base64) would otherwise create one token per character.
+// '<' stays a single token as the root rule relies on it, \r and \t are left to WS.
+ANY: '<' | ~[ \n\r\t<]+;
