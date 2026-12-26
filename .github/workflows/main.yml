@@ -30,6 +30,10 @@ jobs:
       with:
         distribution: 'temurin'
         java-version: 27
+    # Git for Windows 2.56.1.windows.2 dropped unzip, so the Windows runners lack it:
+    # https://github.com/actions/runner-images/issues/15504
+    - name: Install unzip
+      run: choco install unzip --yes --no-progress
     - name: "Download Projucer"
       run: ./build/download-projucer.sh
       shell: bash
